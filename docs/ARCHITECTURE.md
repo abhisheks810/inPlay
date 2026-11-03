@@ -49,6 +49,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 ### Engagement capture
 
 1. The client creates a random device-local session identifier.
+   If browser storage is unavailable or full, it reuses an in-memory identifier for the page lifetime. Analytics storage and transport failures are contained so playback and successful upload completion can proceed.
 2. Play, milestone, completion, like/save, and upload events are sent to `POST /api/engagement`.
 3. The engagement repository writes an append-only D1 event with optional signed-in user ID but no email.
 4. Aggregates calculate distinct play sessions and maximum watched seconds per session.
