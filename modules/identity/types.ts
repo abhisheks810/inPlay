@@ -4,7 +4,7 @@ export type IdentityProvider = (typeof IDENTITY_PROVIDERS)[number];
 
 export type IdentityUser = {
   userId: string;
-  displayName: string | null;
+  displayName: string;
   email: string | null;
   provider: IdentityProvider | "chatgpt";
   emailVerified: boolean;
@@ -13,7 +13,7 @@ export type IdentityUser = {
 export type VerifiedProviderIdentity = {
   provider: IdentityProvider;
   subject: string;
-  displayName: string;
+  displayName: string | null;
   email: string | null;
   emailVerified: boolean;
 };

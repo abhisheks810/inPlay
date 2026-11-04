@@ -43,10 +43,13 @@ The implementation verifies signed OpenID ID tokens, issuer, audience, nonce, OA
 ## Verification
 
 ```bash
+npm run typecheck
 npm run lint
 npm run build
 npm test
 ```
+
+Run all four checks before release. The framework build bundles the app; `typecheck` separately checks TypeScript contracts across routes, modules, and UI.
 
 ## Engagement metrics
 
