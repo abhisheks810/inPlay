@@ -1,6 +1,6 @@
 import { getCurrentUser } from "@/app/auth";
 import { getEngagementMetrics, recordEngagementEvent } from "@/modules/engagement/repository";
-import { parseEngagementEvent } from "@/modules/engagement/types";
+import { readEngagementRequest } from "@/modules/engagement/request";
 
 export const dynamic = "force-dynamic";
 
@@ -19,12 +19,12 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const event = parseEngagementEvent(await request.json().catch(() => null));
-  if (!event) return Response.json({ error: "Invalid engagement event." }, { status: 400 });
+  const input = await readEngagementRequest(request);
+  if (!("event" in input)) return Response.json({ error: input.error }, { status: input.status });
 
   try {
     const user = await getCurrentUser();
-    await recordEngagementEvent(event, user?.userId ?? null);
+    await recordEngagementEvent(input.event, user?.userId ?? null);
     return new Response(null, { status: 204 });
   } catch (error) {
     console.error("Unable to record engagement event", error);
