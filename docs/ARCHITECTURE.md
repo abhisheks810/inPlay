@@ -72,6 +72,7 @@ The existing Sites-managed ChatGPT authentication remains a trusted platform ada
 - The first release remains one deployable Worker; no distributed service boundary is introduced.
 - Local and hosted storage are intentionally separate.
 - Production migration history is append-only.
+- Every SQL migration must have a matching journal entry and schema snapshot in `drizzle/meta/`. Tests verify this chain and apply the SQL to an in-memory SQLite database to compare tables, columns, and indexes with the latest snapshot. After a schema change, `npm run db:generate` should produce only the intended new migration; unchanged schemas should produce none.
 - Engagement events need a retention decision before long-term production operation.
 - Provider credentials must be stored as runtime secrets, and every production callback URL must be registered before the matching sign-in option becomes active.
 - Content moderation, abuse reporting, and upload rate limits remain launch-readiness work.

@@ -15,6 +15,13 @@
       "when": 1793473805200,
       "tag": "0001_overrated_tarot",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1794252856905,
+      "tag": "0002_federated_identity",
+      "breakpoints": true
     }
   ]
 }
