@@ -6,7 +6,7 @@ import {
   VideoStorageUnavailableError,
 } from "@/modules/storage/video-object-store";
 import { insertPublishedVideo, listPublishedVideos } from "@/modules/videos/repository";
-import { MAX_UPLOAD_BYTES, sanitizeFilename, toPublicVideo } from "@/modules/videos/types";
+import { MAX_UPLOAD_BYTES, sanitizeFilename, storedUploadSizeError, toPublicVideo } from "@/modules/videos/types";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const category = (url.searchParams.get("category") ?? "Culture").trim().slice(0, 40);
   const filename = sanitizeFilename(url.searchParams.get("filename") ?? "video");
   const contentType = request.headers.get("content-type") ?? "application/octet-stream";
-  const byteSize = Number(request.headers.get("content-length") ?? "0");
+  const declaredByteSize = Number(request.headers.get("content-length") ?? "0");
 
   if (!title || !request.body) {
     return Response.json({ error: "A title and video file are required." }, { status: 400 });
@@ -42,7 +42,7 @@ export async function POST(request: Request) {
   if (!contentType.startsWith("video/")) {
     return Response.json({ error: "Please upload an MP4, WebM, or MOV video." }, { status: 415 });
   }
-  if (!Number.isFinite(byteSize) || byteSize < 0 || byteSize > MAX_UPLOAD_BYTES) {
+  if (!Number.isSafeInteger(declaredByteSize) || declaredByteSize < 0 || declaredByteSize > MAX_UPLOAD_BYTES) {
     return Response.json({ error: "Videos must be 250 MB or smaller." }, { status: 413 });
   }
 
@@ -51,7 +51,12 @@ export async function POST(request: Request) {
   const createdAt = Date.now();
 
   try {
-    await putVideoObject(objectKey, request.body, contentType);
+    const { byteSize } = await putVideoObject(objectKey, request.body, contentType);
+    const sizeError = storedUploadSizeError(byteSize);
+    if (sizeError) {
+      await deleteVideoObject(objectKey);
+      return Response.json({ error: sizeError.error }, { status: sizeError.status });
+    }
     await insertPublishedVideo({
       id,
       title,

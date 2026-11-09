@@ -20,8 +20,10 @@ export async function putVideoObject(
   objectKey: string,
   body: ReadableStream,
   contentType: string,
-): Promise<void> {
-  await getBucket().put(objectKey, body, { httpMetadata: { contentType } });
+): Promise<{ byteSize: number }> {
+  const object = await getBucket().put(objectKey, body, { httpMetadata: { contentType } });
+  if (!object) throw new Error("Video storage did not confirm the upload.");
+  return { byteSize: object.size };
 }
 
 export async function headVideoObject(objectKey: string): Promise<R2Object | null> {

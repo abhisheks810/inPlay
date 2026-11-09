@@ -1,5 +1,15 @@
 export const MAX_UPLOAD_BYTES = 250 * 1024 * 1024;
 
+export function storedUploadSizeError(byteSize: number): { status: 400 | 413; error: string } | null {
+  if (!Number.isSafeInteger(byteSize) || byteSize <= 0) {
+    return { status: 400, error: "The uploaded video file is empty or has an invalid size." };
+  }
+  if (byteSize > MAX_UPLOAD_BYTES) {
+    return { status: 413, error: "Videos must be 250 MB or smaller." };
+  }
+  return null;
+}
+
 export type Video = {
   id: string;
   title: string;
