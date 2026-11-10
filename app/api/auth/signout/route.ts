@@ -5,6 +5,7 @@ import {
 } from "@/modules/identity/repository";
 import { canonicalOrigin } from "@/modules/identity/providers";
 import { safeReturnPath } from "@/modules/identity/types";
+import { sessionRedirect } from "@/modules/identity/http";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +14,5 @@ export async function GET(request: Request) {
   if (token) await revokeSession(token).catch(() => undefined);
   const origin = canonicalOrigin(request);
   const destination = new URL(safeReturnPath(new URL(request.url).searchParams.get("return_to")), origin);
-  const response = Response.redirect(destination, 303);
-  response.headers.append("set-cookie", expiredSessionCookie(destination.protocol === "https:"));
-  return response;
+  return sessionRedirect(destination, expiredSessionCookie(destination.protocol === "https:"));
 }

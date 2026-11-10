@@ -6,6 +6,7 @@ import {
 } from "@/modules/identity/repository";
 import { canonicalOrigin, exchangeAndVerifyIdentity } from "@/modules/identity/providers";
 import { isIdentityProvider } from "@/modules/identity/types";
+import { sessionRedirect } from "@/modules/identity/http";
 
 export const dynamic = "force-dynamic";
 
@@ -40,9 +41,7 @@ async function handleCallback(request: Request, context: { params: Promise<{ pro
     const user = await upsertProviderIdentity(identity);
     const session = await createSession(user.userId);
     const destination = new URL(transaction.returnTo, canonicalOrigin(request));
-    const response = Response.redirect(destination, 303);
-    response.headers.append("set-cookie", sessionCookie(session, destination.protocol === "https:"));
-    return response;
+    return sessionRedirect(destination, sessionCookie(session, destination.protocol === "https:"));
   } catch (error) {
     console.error(`Unable to complete ${provider} sign-in`, error);
     return redirectWithError(request, "verification_failed");
