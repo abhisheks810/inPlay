@@ -44,7 +44,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 2. The route validates title, content type, and the 250 MB limit.
 3. The storage module writes bytes to R2 and returns R2's confirmed object size. The route rejects empty or oversized stored objects and deletes them before publication. Content-Length remains an early check; it is not trusted as stored metadata. This post-write check does not limit network transfer while the upload is in flight.
 4. The video repository inserts the published D1 metadata row.
-5. If the metadata write fails, the route attempts to delete the R2 object.
+5. If the metadata write fails, the route attempts to delete the R2 object. Rejected-size and publication-failure cleanup share `modules/storage/upload-cleanup.ts`. A failed deletion emits `video.upload.cleanup_failed` with the stable object key for operator reconciliation; the API does not promise that bytes were deleted. Cleanup is best-effort, with no automatic retry queue yet.
 
 ### Engagement capture
 
