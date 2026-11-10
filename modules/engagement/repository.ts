@@ -1,4 +1,5 @@
 import { getRawDb } from "@/db";
+import { ENGAGEMENT_METRICS_SQL } from "./queries";
 import type { EngagementEventInput, EngagementMetrics } from "./types";
 
 export async function recordEngagementEvent(
@@ -34,23 +35,7 @@ type MetricsRow = {
 
 export async function getEngagementMetrics(videoId: string): Promise<EngagementMetrics> {
   const row = await getRawDb()
-    .prepare(
-      `WITH session_watch AS (
-         SELECT session_id, MAX(watch_seconds) AS watch_seconds
-         FROM video_engagement_events
-         WHERE video_id = ? AND event_type IN ('progress', 'complete')
-         GROUP BY session_id
-       )
-       SELECT
-         ? AS video_id,
-         COUNT(DISTINCT CASE WHEN event_type = 'play' THEN session_id END) AS plays,
-         COUNT(CASE WHEN event_type = 'complete' THEN 1 END) AS completions,
-         COUNT(CASE WHEN event_type = 'like' THEN 1 END) - COUNT(CASE WHEN event_type = 'unlike' THEN 1 END) AS likes,
-         COUNT(CASE WHEN event_type = 'save' THEN 1 END) - COUNT(CASE WHEN event_type = 'unsave' THEN 1 END) AS saves,
-         COALESCE((SELECT SUM(watch_seconds) FROM session_watch), 0) AS watch_seconds
-       FROM video_engagement_events
-       WHERE video_id = ?`,
-    )
+    .prepare(ENGAGEMENT_METRICS_SQL)
     .bind(videoId, videoId, videoId)
     .first<MetricsRow>();
 

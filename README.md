@@ -57,6 +57,8 @@ Run all four checks before release. The framework build bundles the app; `typech
 
 `GET /api/engagement?videoId=<id>` returns aggregate plays, completions, likes, saves, and watch seconds for one video.
 
+Plays and completions count distinct browser sessions per video. Watch seconds sum each session's maximum recorded position, so repeated completion or progress events do not add duplicate watched time.
+
 ## Hosting
 
 `.openai/hosting.json` binds the Worker to D1 as `DB` and R2 as `BUCKET`. Sites applies tracked migrations during publication. Production deployments should be created only from a verified, pushed source commit.
