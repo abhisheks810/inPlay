@@ -6,7 +6,7 @@ import {
   VideoStorageUnavailableError,
 } from "@/modules/storage/video-object-store";
 import { insertPublishedVideo, listPublishedVideos } from "@/modules/videos/repository";
-import { MAX_UPLOAD_BYTES, sanitizeFilename, storedUploadSizeError, toPublicVideo } from "@/modules/videos/types";
+import { MAX_UPLOAD_BYTES, parseVideoContentType, sanitizeFilename, storedUploadSizeError, toPublicVideo } from "@/modules/videos/types";
 import { cleanupUnpublishedVideo } from "@/modules/storage/upload-cleanup";
 
 export const dynamic = "force-dynamic";
@@ -34,13 +34,13 @@ export async function POST(request: Request) {
   const title = (url.searchParams.get("title") ?? "").trim().slice(0, 100);
   const category = (url.searchParams.get("category") ?? "Culture").trim().slice(0, 40);
   const filename = sanitizeFilename(url.searchParams.get("filename") ?? "video");
-  const contentType = request.headers.get("content-type") ?? "application/octet-stream";
+  const contentType = parseVideoContentType(request.headers.get("content-type"));
   const declaredByteSize = Number(request.headers.get("content-length") ?? "0");
 
   if (!title || !request.body) {
     return Response.json({ error: "A title and video file are required." }, { status: 400 });
   }
-  if (!contentType.startsWith("video/")) {
+  if (!contentType) {
     return Response.json({ error: "Please upload an MP4, WebM, or MOV video." }, { status: 415 });
   }
   if (!Number.isSafeInteger(declaredByteSize) || declaredByteSize < 0 || declaredByteSize > MAX_UPLOAD_BYTES) {

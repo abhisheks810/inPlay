@@ -1,5 +1,13 @@
 export const MAX_UPLOAD_BYTES = 250 * 1024 * 1024;
 
+// Validate the declared container type; this does not inspect codecs or bytes.
+export function parseVideoContentType(value: string | null): string | null {
+  const mediaType = value?.split(";", 1)[0].trim().toLowerCase();
+  return mediaType && ["video/mp4", "video/webm", "video/quicktime"].includes(mediaType)
+    ? mediaType
+    : null;
+}
+
 export function storedUploadSizeError(byteSize: number): { status: 400 | 413; error: string } | null {
   if (!Number.isSafeInteger(byteSize) || byteSize <= 0) {
     return { status: 400, error: "The uploaded video file is empty or has an invalid size." };
