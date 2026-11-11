@@ -59,6 +59,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 
 1. `/api/auth/:provider/start` creates a ten-minute, one-time OAuth transaction in D1 with a hashed state token, nonce, optional PKCE verifier, and safe local return path.
 2. The browser is redirected to Apple, Google, or the configured Zoho data-center authorization endpoint.
+   If sign-in initialization fails, the route returns a non-cacheable 503 with a stable retry message. Exception details stay in server diagnostics instead of being returned to the browser.
 3. `/api/auth/:provider/callback` consumes the transaction before exchanging the authorization code.
 4. The identity module validates the provider's signed ID token, issuer, audience, and nonce against provider JWKS.
 5. The provider subject is linked to an internal `users` row through `external_identities`; email is descriptive and is never the identity key.

@@ -18,8 +18,8 @@ export async function GET(
   } catch (error) {
     console.error(`Unable to start ${provider} sign-in`, error);
     return Response.json(
-      { error: error instanceof Error ? error.message : `${provider} sign-in is unavailable.` },
-      { status: 503 },
+      { error: `${provider} sign-in is temporarily unavailable. Please try again.` },
+      { status: 503, headers: { "cache-control": "no-store" } },
     );
   }
 }
