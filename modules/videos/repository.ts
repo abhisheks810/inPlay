@@ -1,18 +1,10 @@
 import { getRawDb } from "@/db";
+import { PUBLISHED_VIDEOS_SQL } from "./queries";
 import type { PublishedVideoInput, StoredVideo, VideoRow } from "./types";
 
 export async function listPublishedVideos(limit = 60): Promise<VideoRow[]> {
   const result = await getRawDb()
-    .prepare(
-      `SELECT v.id, v.title, v.creator, v.category, v.created_at,
-        COUNT(DISTINCT CASE WHEN e.event_type = 'play' THEN e.session_id END) AS view_count
-       FROM videos v
-       LEFT JOIN video_engagement_events e ON e.video_id = v.id
-       WHERE v.status = ?
-       GROUP BY v.id
-       ORDER BY v.created_at DESC
-       LIMIT ?`,
-    )
+    .prepare(PUBLISHED_VIDEOS_SQL)
     .bind("published", limit)
     .all<VideoRow>();
 

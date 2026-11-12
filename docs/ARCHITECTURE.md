@@ -32,7 +32,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 ### Catalog and playback
 
 1. The React client requests `GET /api/videos`.
-2. The video repository reads published D1 rows and distinct play sessions.
+2. The video repository selects the latest published D1 rows (60 by default) before joining engagement history to count distinct play sessions. Creation time and ID provide deterministic ordering, including timestamp ties. The production SQL in `modules/videos/queries.ts` has SQLite regression coverage for limits, visibility, and counts.
 3. Selecting an uploaded video requests `/api/videos/:id/stream`.
 4. The video repository resolves the R2 object key from D1.
 5. The stream route reads R2 metadata and supports HEAD plus bounded, open-ended, and suffix byte ranges. Ranged GETs read only the requested bytes from R2 and return 206 with Content-Range; unsatisfiable ranges return 416.
