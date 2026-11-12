@@ -1,4 +1,4 @@
-import type { EngagementEventType } from "./types";
+import { isEngagementSessionId, type EngagementEventType } from "./types.ts";
 
 const SESSION_KEY = "streamline.engagement.session";
 let sessionId: string | null = null;
@@ -7,7 +7,7 @@ function getSessionId(): string {
   if (sessionId) return sessionId;
   try {
     const existing = window.localStorage.getItem(SESSION_KEY);
-    if (existing) return (sessionId = existing);
+    if (isEngagementSessionId(existing)) return (sessionId = existing);
   } catch {
     // Storage may be disabled; a page-local session still groups events.
   }

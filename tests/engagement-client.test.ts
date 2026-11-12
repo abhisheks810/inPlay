@@ -1,5 +1,42 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { parseEngagementEvent } from "../modules/engagement/types.ts";
+
+test("tracking repairs invalid stored sessions and preserves valid ones", async (t) => {
+  const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  t.after(() => {
+    if (previousWindow) Object.defineProperty(globalThis, "window", previousWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+  const requests: RequestInit[] = [];
+  t.mock.method(globalThis, "fetch", async (_url: unknown, options: RequestInit) => {
+    requests.push(options);
+    return new Response(null, { status: 204 });
+  });
+  const valid = "existing-session-123456";
+  for (const [index, original] of ["broken", "x".repeat(81), "invalid session with spaces", valid].entries()) {
+    let stored = original;
+    let writes = 0;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: { localStorage: {
+        getItem: () => stored,
+        setItem: (_key: string, value: string) => { stored = value; writes++; },
+      } },
+    });
+    const { trackEngagement } = await import(new URL(`../modules/engagement/client.ts?stored-${index}`, import.meta.url).href);
+    trackEngagement("video-1", "play");
+    trackEngagement("video-1", "complete", 42);
+    const first = JSON.parse(String(requests[index * 2].body));
+    const second = JSON.parse(String(requests[index * 2 + 1].body));
+    assert.ok(parseEngagementEvent(first), "recovered events must pass API validation");
+    assert.equal(first.sessionId, stored);
+    assert.equal(second.sessionId, first.sessionId);
+    assert.equal(writes, original === valid ? 0 : 1);
+    if (original === valid) assert.equal(first.sessionId, valid);
+    else assert.notEqual(first.sessionId, original);
+  }
+});
 
 test("tracking survives blocked browser storage and reuses a page-local session", async (t) => {
   const previousWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
