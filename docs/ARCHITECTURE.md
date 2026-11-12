@@ -63,6 +63,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 2. The browser is redirected to Apple, Google, or the configured Zoho data-center authorization endpoint.
    If sign-in initialization fails, the route returns a non-cacheable 503 with a stable retry message. Exception details stay in server diagnostics instead of being returned to the browser.
 3. `/api/auth/:provider/callback` consumes the transaction before exchanging the authorization code.
+   Before identity or database work, POST callback parsing enforces a 16 KB streaming limit independently of Content-Length. Oversized bodies are cancelled with a non-cacheable 413; missing, interrupted, or invalid UTF-8 bodies return a non-cacheable 400. GET query callbacks retain their existing parsing behavior.
 4. The identity module validates the provider's signed ID token, issuer, audience, and nonce against provider JWKS.
 5. The provider subject is linked to an internal `users` row through `external_identities`; email is descriptive and is never the identity key.
    Provider profiles may omit display names. The repository resolves a non-null app-user name from the profile, an existing user name, email, or a provider fallback before returning it to upload routes and the UI.

@@ -7,6 +7,7 @@ import {
 import { canonicalOrigin, exchangeAndVerifyIdentity } from "@/modules/identity/providers";
 import { isIdentityProvider } from "@/modules/identity/types";
 import { sessionRedirect } from "@/modules/identity/http";
+import { readCallbackRequest } from "@/modules/identity/callback-request";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,11 @@ async function handleCallback(request: Request, context: { params: Promise<{ pro
   const { provider } = await context.params;
   if (!isIdentityProvider(provider)) return Response.json({ error: "Unknown identity provider." }, { status: 404 });
 
-  const params = await callbackParams(request);
+  const input = await readCallbackRequest(request);
+  if (!("params" in input)) {
+    return Response.json({ error: input.error }, { status: input.status, headers: { "cache-control": "no-store" } });
+  }
+  const { params } = input;
   const state = params.get("state");
   const code = params.get("code");
   if (!state || !code || params.get("error")) return redirectWithError(request, "provider_rejected");
@@ -46,11 +51,6 @@ async function handleCallback(request: Request, context: { params: Promise<{ pro
     console.error(`Unable to complete ${provider} sign-in`, error);
     return redirectWithError(request, "verification_failed");
   }
-}
-
-async function callbackParams(request: Request): Promise<URLSearchParams> {
-  if (request.method === "POST") return new URLSearchParams(await request.text());
-  return new URL(request.url).searchParams;
 }
 
 function redirectWithError(request: Request, code: string): Response {
