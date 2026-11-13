@@ -3,6 +3,8 @@ import { createRemoteJWKSet, importPKCS8, jwtVerify, SignJWT, type JWTPayload } 
 import { sha256 } from "./crypto";
 import type { IdentityProvider, VerifiedProviderIdentity } from "./types";
 
+const PROVIDER_REQUEST_TIMEOUT_MS = 10_000;
+
 type ProviderDefinition = {
   clientId: string;
   clientSecret: string;
@@ -82,6 +84,7 @@ export async function exchangeAndVerifyIdentity(input: {
   if (input.codeVerifier) body.set("code_verifier", input.codeVerifier);
 
   const tokenResponse = await fetch(definition.tokenEndpoint, {
+    signal: AbortSignal.timeout(PROVIDER_REQUEST_TIMEOUT_MS),
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body,
@@ -136,7 +139,9 @@ async function getProviderDefinition(provider: IdentityProvider): Promise<Provid
 
   if (!env.ZOHO_CLIENT_ID || !env.ZOHO_CLIENT_SECRET) throw new Error("Zoho sign-in is not configured.");
   const accountsOrigin = new URL(env.ZOHO_ACCOUNTS_ORIGIN || "https://accounts.zoho.com").origin;
-  const discoveryResponse = await fetch(`${accountsOrigin}/.well-known/openid-configuration`);
+  const discoveryResponse = await fetch(`${accountsOrigin}/.well-known/openid-configuration`, {
+    signal: AbortSignal.timeout(PROVIDER_REQUEST_TIMEOUT_MS),
+  });
   if (!discoveryResponse.ok) throw new Error("Zoho OpenID configuration is unavailable.");
   const discovery = (await discoveryResponse.json()) as {
     authorization_endpoint: string;

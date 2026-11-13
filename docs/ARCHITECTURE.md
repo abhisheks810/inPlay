@@ -65,6 +65,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 3. `/api/auth/:provider/callback` consumes the transaction before exchanging the authorization code.
    Before identity or database work, POST callback parsing enforces a 16 KB streaming limit independently of Content-Length. Oversized bodies are cancelled with a non-cacheable 413; missing, interrupted, or invalid UTF-8 bodies return a non-cacheable 400. GET query callbacks retain their existing parsing behavior.
 4. The identity module validates the provider's signed ID token, issuer, audience, and nonce against provider JWKS.
+   Zoho discovery and provider token-exchange requests each have a ten-second abort deadline, including response-body reads. Timeouts use the existing sign-in failure handling; authorization codes are not automatically retried. This is a per-request limit, not an overall sign-in deadline.
 5. The provider subject is linked to an internal `users` row through `external_identities`; email is descriptive and is never the identity key.
    Provider profiles may omit display names. The repository resolves a non-null app-user name from the profile, an existing user name, email, or a provider fallback before returning it to upload routes and the UI.
 6. A random session token is returned in an HTTP-only cookie while only its SHA-256 hash and expiry are stored in D1.
