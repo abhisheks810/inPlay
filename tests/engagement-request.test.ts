@@ -6,6 +6,15 @@ const event = { videoId: "video-1", eventType: "play", sessionId: "11111111-1111
 const json = JSON.stringify(event);
 const url = "https://app.local/api/engagement";
 
+test("rejects JSON watch-time overflow before producing a database event", async () => {
+  for (const numericLiteral of ["1e400", "-1e400"]) {
+    // Construct raw JSON: JSON.stringify would convert Infinity to null.
+    const body = `${json.slice(0, -1)},"watchSeconds":${numericLiteral}}`;
+    const result = await readEngagementRequest(new Request(url, { method: "POST", body }));
+    assert.deepEqual(result, { status: 400, error: "Invalid engagement event." });
+  }
+});
+
 test("accepts valid events including a body exactly at the byte limit", async () => {
   const body = json.padEnd(MAX_ENGAGEMENT_BODY_BYTES, " ");
   const result = await readEngagementRequest(new Request(url, { method: "POST", body }));

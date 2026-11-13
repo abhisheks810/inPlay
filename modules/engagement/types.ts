@@ -37,6 +37,7 @@ export function parseEngagementEvent(value: unknown): EngagementEventInput | nul
   const videoId = typeof input.videoId === "string" ? input.videoId.trim() : "";
   const sessionId = typeof input.sessionId === "string" ? input.sessionId.trim() : "";
   const eventType = input.eventType;
+  if (typeof input.watchSeconds === "number" && !Number.isFinite(input.watchSeconds)) return null;
   const watchSeconds = Math.max(
     0,
     Math.min(86_400, Math.floor(typeof input.watchSeconds === "number" ? input.watchSeconds : 0)),
