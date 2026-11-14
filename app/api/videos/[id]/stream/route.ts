@@ -5,6 +5,7 @@ import {
 } from "@/modules/storage/video-object-store";
 import { findPublishedVideo } from "@/modules/videos/repository";
 import { parseByteRange } from "@/modules/storage/byte-range";
+import { videoErrorResponse } from "@/modules/storage/http";
 
 export const dynamic = "force-dynamic";
 
@@ -16,10 +17,10 @@ async function streamVideo(
 
   try {
     const video = await findPublishedVideo(id);
-    if (!video) return new Response("Video not found", { status: 404 });
+    if (!video) return videoErrorResponse(request.method, 404, "Video not found");
 
     const metadata = await headVideoObject(video.object_key);
-    if (!metadata) return new Response("Video not found", { status: 404 });
+    if (!metadata) return videoErrorResponse(request.method, 404, "Video not found");
     const headers = new Headers({
       "content-type": video.content_type,
       "content-length": String(metadata.size),
@@ -40,7 +41,7 @@ async function streamVideo(
       return new Response(null, { status: 416, headers });
     }
     const object = await getVideoObject(video.object_key, range);
-    if (!object) return new Response("Video not found", { status: 404 });
+    if (!object) return videoErrorResponse(request.method, 404, "Video not found");
     if (range) {
       headers.set("content-range", `bytes ${range.offset}-${range.offset + range.length - 1}/${metadata.size}`);
       headers.set("content-length", String(range.length));
@@ -52,7 +53,7 @@ async function streamVideo(
       error instanceof VideoStorageUnavailableError
         ? "Video storage unavailable"
         : "Video temporarily unavailable";
-    return new Response(message, { status: 503 });
+    return videoErrorResponse(request.method, 503, message);
   }
 }
 
