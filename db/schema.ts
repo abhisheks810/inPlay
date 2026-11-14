@@ -11,7 +11,7 @@ export const videos = sqliteTable("videos", {
   ownerUserId: text("owner_user_id").notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   status: text("status").notNull().default("published"),
-});
+}, (table) => [index("videos_status_created_id_idx").on(table.status, table.createdAt, table.id)]);
 
 export const videoEngagementEvents = sqliteTable(
   "video_engagement_events",

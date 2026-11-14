@@ -1,0 +1,1 @@
+CREATE INDEX `videos_status_created_id_idx` ON `videos` (`status`,`created_at`,`id`);

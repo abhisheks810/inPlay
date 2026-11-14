@@ -22,6 +22,13 @@
       "when": 1794252856905,
       "tag": "0002_federated_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1794660037991,
+      "tag": "0003_striped_taskmaster",
+      "breakpoints": true
     }
   ]
 }
