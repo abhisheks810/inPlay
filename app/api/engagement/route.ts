@@ -7,14 +7,20 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const videoId = new URL(request.url).searchParams.get("videoId")?.trim();
   if (!videoId || videoId.length > 120) {
-    return Response.json({ error: "A valid videoId is required." }, { status: 400 });
+    return Response.json({ error: "A valid videoId is required." }, {
+      status: 400, headers: { "cache-control": "private, no-store" },
+    });
   }
 
   try {
-    return Response.json({ metrics: await getEngagementMetrics(videoId) });
+    return Response.json({ metrics: await getEngagementMetrics(videoId) }, {
+      headers: { "cache-control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Unable to load engagement metrics", error);
-    return Response.json({ error: "Engagement metrics are temporarily unavailable." }, { status: 503 });
+    return Response.json({ error: "Engagement metrics are temporarily unavailable." }, {
+      status: 503, headers: { "cache-control": "private, no-store" },
+    });
   }
 }
 

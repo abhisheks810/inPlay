@@ -32,6 +32,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 ### Catalog and playback
 
 1. The React client requests `GET /api/videos`.
+   Catalog and engagement-metrics GET responses, including errors, explicitly use `Cache-Control: private, no-store` to keep private-release metadata out of caches and avoid stale results after uploads or engagement changes.
 2. The video repository selects the latest published D1 rows (60 by default) before joining engagement history to count distinct play sessions. Creation time and ID provide deterministic ordering, including timestamp ties. The production SQL in `modules/videos/queries.ts` has SQLite regression coverage for limits, visibility, and counts.
    Migration 0003 adds `videos_status_created_id_idx` on status, creation time, and ID so this initial selection can use an ordered index scan. Tests apply the migration chain and verify that the catalog query uses the index; the outer engagement aggregation still performs its own grouping and ordering.
 3. Selecting an uploaded video requests `/api/videos/:id/stream`.

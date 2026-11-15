@@ -14,12 +14,14 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   try {
     const videos = await listPublishedVideos();
-    return Response.json({ videos: videos.map(toPublicVideo) });
+    return Response.json({ videos: videos.map(toPublicVideo) }, {
+      headers: { "cache-control": "private, no-store" },
+    });
   } catch (error) {
     console.error("Unable to load videos", error);
     return Response.json(
       { videos: [], error: "The video library is temporarily unavailable." },
-      { status: 503 },
+      { status: 503, headers: { "cache-control": "private, no-store" } },
     );
   }
 }
