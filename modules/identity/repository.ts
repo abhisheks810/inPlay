@@ -1,6 +1,7 @@
 import { getRawDb } from "@/db";
 import { randomToken, sha256 } from "./crypto";
 import type { IdentityProvider, IdentityUser, VerifiedProviderIdentity } from "./types";
+import { isSessionToken } from "./types";
 
 const OAUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -118,6 +119,7 @@ export async function createSession(userId: string): Promise<string> {
 }
 
 export async function getSessionUser(token: string): Promise<IdentityUser | null> {
+  if (!isSessionToken(token)) return null;
   const row = await getRawDb()
     .prepare(
       `SELECT u.id, u.display_name, u.email, i.provider, i.email_verified
@@ -142,6 +144,7 @@ export async function getSessionUser(token: string): Promise<IdentityUser | null
 }
 
 export async function revokeSession(token: string): Promise<void> {
+  if (!isSessionToken(token)) return;
   await getRawDb().prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
 }
 

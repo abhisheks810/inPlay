@@ -22,6 +22,12 @@ export function isIdentityProvider(value: string): value is IdentityProvider {
   return IDENTITY_PROVIDERS.includes(value as IdentityProvider);
 }
 
+// Sessions use 32 random bytes encoded as unpadded base64url (43 characters).
+// This checks format only; authentication still requires the stored token hash.
+export function isSessionToken(value: string): boolean {
+  return value.length === 43 && /^[A-Za-z0-9_-]{43}$/.test(value);
+}
+
 export function safeReturnPath(value: string | null | undefined): string {
   if (!value?.startsWith("/") || value.startsWith("//")) return "/";
   try {

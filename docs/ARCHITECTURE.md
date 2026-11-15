@@ -72,6 +72,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 5. The provider subject is linked to an internal `users` row through `external_identities`; email is descriptive and is never the identity key.
    Provider profiles may omit display names. The repository resolves a non-null app-user name from the profile, an existing user name, email, or a provider fallback before returning it to upload routes and the UI.
 6. A random session token is returned in an HTTP-only cookie while only its SHA-256 hash and expiry are stored in D1.
+   Session lookup and revocation reject values outside the issued 43-character base64url format before hashing or accessing D1. Format validation does not authenticate a token; the stored hash and expiry remain authoritative.
    Sign-in and sign-out use a shared 303 response builder that includes Set-Cookie at construction time and disables caching. This avoids mutating the immutable headers returned by `Response.redirect()`.
 
 The existing Sites-managed ChatGPT authentication remains a trusted platform adapter and takes precedence when its identity headers are present. External provider callbacks intentionally use `/api/auth/.../callback`; the platform-reserved `/callback` route is not reused.
