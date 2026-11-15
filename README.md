@@ -58,4 +58,6 @@ Plays and completions count distinct browser sessions per video. Watch seconds s
 
 ## Hosting
 
+Use [the launch checklist](docs/LAUNCH_CHECKLIST.md) to track engineering gaps, hosted acceptance evidence, and owner approval separately from local verification.
+
 `.openai/hosting.json` binds the Worker to D1 as `DB` and R2 as `BUCKET`. Sites applies tracked migrations during publication. Production deployments should be created only from a verified, pushed source commit.
