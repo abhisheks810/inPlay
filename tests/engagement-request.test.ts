@@ -6,6 +6,26 @@ const event = { videoId: "video-1", eventType: "play", sessionId: "11111111-1111
 const json = JSON.stringify(event);
 const url = "https://app.local/api/engagement";
 
+test("reassembles fragmented UTF-8 events with empty chunks at the byte limit", async () => {
+  const body = JSON.stringify({ ...event, videoId: "vidéo-1" });
+  const encoded = new TextEncoder().encode(body);
+  const bytes = new TextEncoder().encode(body + " ".repeat(MAX_ENGAGEMENT_BODY_BYTES - encoded.length));
+  let offset = 0;
+  let empty = true;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (offset === bytes.length) return controller.close();
+      if (empty) controller.enqueue(new Uint8Array());
+      else controller.enqueue(bytes.subarray(offset, ++offset));
+      empty = !empty;
+    },
+  });
+  const request = new Request(url, { method: "POST", body: stream, duplex: "half" } as RequestInit);
+  const result = await readEngagementRequest(request);
+  assert.deepEqual(result, { event: { ...event, videoId: "vidéo-1", watchSeconds: 0 } });
+  assert.equal(request.body?.locked, false);
+});
+
 test("rejects JSON watch-time overflow before producing a database event", async () => {
   for (const numericLiteral of ["1e400", "-1e400"]) {
     // Construct raw JSON: JSON.stringify would convert Infinity to null.

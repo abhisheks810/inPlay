@@ -15,26 +15,20 @@ export async function readEngagementRequest(request: Request): Promise<EventRequ
   if (!request.body) return { status: 400, error: "Invalid engagement event." };
 
   const reader = request.body.getReader();
-  const chunks: Uint8Array[] = [];
+  const bytes = new Uint8Array(MAX_ENGAGEMENT_BODY_BYTES);
   let size = 0;
   try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
-      size += value.byteLength;
-      if (size > MAX_ENGAGEMENT_BODY_BYTES) {
+      if (value.byteLength > bytes.length - size) {
         void reader.cancel().catch(() => undefined);
         return tooLarge;
       }
-      chunks.push(value);
+      bytes.set(value, size);
+      size += value.byteLength;
     }
-    const bytes = new Uint8Array(size);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
-    const event = parseEngagementEvent(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)));
+    const event = parseEngagementEvent(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size))));
     if (event) return { event };
   } catch {
     // Malformed JSON, invalid UTF-8, and interrupted uploads are bad requests.
