@@ -6,6 +6,8 @@ This is a release gate, not a claim that the current hosted version passed these
 
 - [ ] Run `npm run verify` on the exact release candidate and record its commit SHA and results.
 - [ ] Review pending migrations, including `0003_striped_taskmaster.sql` (catalog index). Test upgrades on a disposable local database with representative existing records. Never rewrite deployed migration history.
+
+  Local evidence: `tests/migration-history.test.ts` upgrades an in-memory SQLite database from migrations 0000–0002 to 0003 with existing published/draft videos, stable object keys, engagement events, users, identities, sessions, and OAuth transactions. It verifies unchanged rows and ownership linkage. This does not replace verification against the target D1 environment or validate R2 content recovery.
 - [ ] Confirm the candidate is pushed and the deployment artifact corresponds to that commit before any approved publication.
 - [ ] Record the previous deployable version and the recovery procedure. Application rollback does not undo D1 migrations.
 
