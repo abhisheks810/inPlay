@@ -14,7 +14,7 @@ This is a release gate, not a claim that the current hosted version passed these
 ## Engineering gaps before enabling external sign-in
 
 - [ ] Bind OAuth transactions to the browser that initiated sign-in. Current state, nonce, and PKCE values are stored server-side, but the start route does not establish a browser-bound transaction cookie and the callback does not check one. Cover cross-browser rejection and Apple's cross-site POST callback.
-- [ ] Make concurrent first sign-ins resolve to the same internal user. `upsertProviderIdentity` currently reads before its batch; two callbacks can choose different new user IDs while only one provider-subject link wins. Verify returned sessions and uploaded ownership use the persisted identity's user ID.
+- [ ] Verify concurrent first sign-ins in the hosted environment: returned sessions and uploaded ownership must use the persisted identity's user ID. Local fix resolves the user and reads the persisted identity within one D1 batch; migrated SQLite regression tests cover competing candidate IDs without orphan users, profile retention, provider/subject isolation, and rollback. Real provider callbacks and hosted D1 concurrency still require acceptance testing.
 - [ ] Configure runtime secrets and register exact HTTPS callback URLs for each enabled provider. Verify successful sign-in, cancellation, expiry, replay rejection, and sign-out against the chosen host. Do not mark a provider ready based only on credential presence.
 
 Evidence: [identity repository](../modules/identity/repository.ts), [start route](../app/api/auth/[provider]/start/route.ts), and [callback route](../app/api/auth/[provider]/callback/route.ts).

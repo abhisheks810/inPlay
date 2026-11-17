@@ -2,6 +2,7 @@ import { getRawDb } from "@/db";
 import { randomToken, sha256 } from "./crypto";
 import type { IdentityProvider, IdentityUser, VerifiedProviderIdentity } from "./types";
 import { isSessionToken } from "./types";
+import { identityUpsertStatements, type PersistedIdentity } from "./upsert";
 
 const OAUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -58,54 +59,19 @@ export async function consumeOAuthTransaction(
 
 export async function upsertProviderIdentity(identity: VerifiedProviderIdentity): Promise<IdentityUser> {
   const db = getRawDb();
-  const existing = await db
-    .prepare(
-      `SELECT i.user_id, u.display_name
-       FROM external_identities i
-       JOIN users u ON u.id = i.user_id
-       WHERE i.provider = ? AND i.subject = ?`,
-    )
-    .bind(identity.provider, identity.subject)
-    .first<{ user_id: string; display_name: string }>();
-  const userId = existing?.user_id ?? crypto.randomUUID();
-  const displayName = identity.displayName ?? existing?.display_name ?? identity.email ?? `${identity.provider} user`;
-  const now = Date.now();
-
-  await db.batch([
-    db
-      .prepare(
-        `INSERT INTO users (id, display_name, email, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT(id) DO UPDATE SET
-           display_name = excluded.display_name,
-           email = COALESCE(excluded.email, users.email),
-           updated_at = excluded.updated_at`,
-      )
-      .bind(userId, displayName, identity.email, now, now),
-    db
-      .prepare(
-        `INSERT INTO external_identities
-         (provider, subject, user_id, email, email_verified, display_name, created_at, last_signed_in_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(provider, subject) DO UPDATE SET
-           email = COALESCE(excluded.email, external_identities.email),
-           email_verified = excluded.email_verified,
-           display_name = COALESCE(excluded.display_name, external_identities.display_name),
-           last_signed_in_at = excluded.last_signed_in_at`,
-      )
-      .bind(
-        identity.provider,
-        identity.subject,
-        userId,
-        identity.email,
-        identity.emailVerified ? 1 : 0,
-        identity.displayName,
-        now,
-        now,
-      ),
-  ]);
-
-  return { ...identity, displayName, userId };
+  const statements = identityUpsertStatements(identity, crypto.randomUUID(), Date.now());
+  const results = await db.batch<PersistedIdentity>(
+    statements.map(({ sql, params }) => db.prepare(sql).bind(...params)),
+  );
+  const persisted = results[results.length - 1].results[0];
+  if (!persisted) throw new Error("Provider identity was not persisted");
+  return {
+    userId: persisted.user_id,
+    displayName: persisted.display_name,
+    email: persisted.email,
+    provider: persisted.provider,
+    emailVerified: Boolean(persisted.email_verified),
+  };
 }
 
 export async function createSession(userId: string): Promise<string> {
