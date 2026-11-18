@@ -3,6 +3,7 @@ import { randomToken, sha256 } from "./crypto";
 import type { IdentityProvider, IdentityUser, VerifiedProviderIdentity } from "./types";
 import { isSessionToken } from "./types";
 import { identityUpsertStatements, type PersistedIdentity } from "./upsert";
+import { CONSUME_OAUTH_TRANSACTION_SQL } from "./queries";
 
 const OAUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -45,11 +46,7 @@ export async function consumeOAuthTransaction(
   const stateHash = await sha256(state);
   const db = getRawDb();
   const row = await db
-    .prepare(
-      `DELETE FROM oauth_transactions
-       WHERE state_hash = ? AND provider = ? AND expires_at > ?
-       RETURNING provider, code_verifier, nonce, return_to`,
-    )
+    .prepare(CONSUME_OAUTH_TRANSACTION_SQL)
     .bind(stateHash, provider, Date.now())
     .first<{ provider: IdentityProvider; code_verifier: string | null; nonce: string; return_to: string }>();
   return row
