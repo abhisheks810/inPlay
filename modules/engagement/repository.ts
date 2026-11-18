@@ -1,5 +1,5 @@
 import { getRawDb } from "@/db";
-import { ENGAGEMENT_METRICS_SQL } from "./queries";
+import { ENGAGEMENT_METRICS_SQL, RECORD_ENGAGEMENT_SQL } from "./queries";
 import type { EngagementEventInput, EngagementMetrics } from "./types";
 
 export async function recordEngagementEvent(
@@ -7,11 +7,7 @@ export async function recordEngagementEvent(
   viewerUserId: string | null,
 ): Promise<void> {
   await getRawDb()
-    .prepare(
-      `INSERT INTO video_engagement_events
-       (id, video_id, event_type, session_id, viewer_user_id, watch_seconds, occurred_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
+    .prepare(RECORD_ENGAGEMENT_SQL)
     .bind(
       crypto.randomUUID(),
       event.videoId,
@@ -20,6 +16,7 @@ export async function recordEngagementEvent(
       viewerUserId,
       event.watchSeconds,
       Date.now(),
+      event.videoId,
     )
     .run();
 }

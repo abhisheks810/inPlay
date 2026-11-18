@@ -59,6 +59,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
    Incoming bytes are copied into one fixed 4 KB buffer instead of retaining a list of stream chunks. UTF-8 decoding happens after assembly, preserving multibyte characters split across chunks. This bounds retained payload storage, not request duration or total runtime overhead.
    Non-finite watch times, including JSON numeric overflow, are rejected instead of being counted as a full day. Finite watch times remain rounded down and clamped to 0–86,400 seconds.
 3. The engagement repository writes an append-only D1 event with optional signed-in user ID but no email.
+   A conditional insert checks that the referenced video is published in the same SQL statement. Missing or unpublished targets are silently ignored (the API still returns 204), preventing orphan events without a separate existence-query race. Existing history remains intact if a video is later unpublished; this is not a substitute for abuse limits.
 4. Aggregates calculate distinct play sessions, distinct completed sessions, and maximum watched seconds per session. Repeated completion events from one session count once; raw events remain append-only. The production aggregate query lives in `modules/engagement/queries.ts` and is exercised with the migration's SQLite schema in tests.
 
 ### Federated identity verification

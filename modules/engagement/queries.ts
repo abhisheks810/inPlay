@@ -1,5 +1,10 @@
 // Keep the production aggregate query independent of the Worker binding so it
 // can be exercised against the same SQLite schema in regression tests.
+export const RECORD_ENGAGEMENT_SQL = `INSERT INTO video_engagement_events
+  (id, video_id, event_type, session_id, viewer_user_id, watch_seconds, occurred_at)
+  SELECT ?, ?, ?, ?, ?, ?, ?
+  WHERE EXISTS (SELECT 1 FROM videos WHERE id = ? AND status = 'published')`;
+
 export const ENGAGEMENT_METRICS_SQL = `WITH session_watch AS (
   SELECT session_id, MAX(watch_seconds) AS watch_seconds
   FROM video_engagement_events
