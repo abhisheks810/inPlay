@@ -3,7 +3,7 @@ import { randomToken, sha256 } from "./crypto";
 import type { IdentityProvider, IdentityUser, VerifiedProviderIdentity } from "./types";
 import { isSessionToken } from "./types";
 import { identityUpsertStatements, type PersistedIdentity } from "./upsert";
-import { CONSUME_OAUTH_TRANSACTION_SQL } from "./queries";
+import { CONSUME_OAUTH_TRANSACTION_SQL, REVOKE_SESSION_SQL, SESSION_USER_SQL } from "./queries";
 
 const OAUTH_TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -84,15 +84,7 @@ export async function createSession(userId: string): Promise<string> {
 export async function getSessionUser(token: string): Promise<IdentityUser | null> {
   if (!isSessionToken(token)) return null;
   const row = await getRawDb()
-    .prepare(
-      `SELECT u.id, u.display_name, u.email, i.provider, i.email_verified
-       FROM auth_sessions s
-       JOIN users u ON u.id = s.user_id
-       JOIN external_identities i ON i.user_id = u.id
-       WHERE s.token_hash = ? AND s.expires_at > ?
-       ORDER BY i.last_signed_in_at DESC
-       LIMIT 1`,
-    )
+    .prepare(SESSION_USER_SQL)
     .bind(await sha256(token), Date.now())
     .first<{ id: string; display_name: string; email: string | null; provider: IdentityProvider; email_verified: number }>();
   return row
@@ -108,7 +100,7 @@ export async function getSessionUser(token: string): Promise<IdentityUser | null
 
 export async function revokeSession(token: string): Promise<void> {
   if (!isSessionToken(token)) return;
-  await getRawDb().prepare("DELETE FROM auth_sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+  await getRawDb().prepare(REVOKE_SESSION_SQL).bind(await sha256(token)).run();
 }
 
 export function sessionCookie(token: string, secure: boolean): string {

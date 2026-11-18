@@ -77,6 +77,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
    User-ID resolution, profile upserts, and the authoritative identity read execute in one transactional D1 batch (`modules/identity/upsert.ts`). Competing callbacks resolve the existing provider-subject link inside the batch instead of returning a preselected candidate ID or creating an orphan user.
    Provider profiles may omit display names. The repository resolves a non-null app-user name from the profile, an existing user name, email, or a provider fallback before returning it to upload routes and the UI.
 6. A random session token is returned in an HTTP-only cookie while only its SHA-256 hash and expiry are stored in D1.
+   Session lookup and targeted revocation SQL in `modules/identity/queries.ts` have migrated SQLite coverage for exact expiry, unknown/raw token rejection, repeat revocation, independent sessions, and missing user/provider links. These tests do not replace hosted cookie and sign-out acceptance checks.
    Session lookup and revocation reject values outside the issued 43-character base64url format before hashing or accessing D1. Format validation does not authenticate a token; the stored hash and expiry remain authoritative.
    Sign-in and sign-out use a shared 303 response builder that includes Set-Cookie at construction time and disables caching. This avoids mutating the immutable headers returned by `Response.redirect()`.
 
