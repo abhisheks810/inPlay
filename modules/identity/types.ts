@@ -32,7 +32,9 @@ export function safeReturnPath(value: string | null | undefined): string {
   if (!value?.startsWith("/") || value.startsWith("//")) return "/";
   try {
     const parsed = new URL(value, "https://app.local");
-    if (parsed.origin !== "https://app.local" || parsed.pathname.startsWith("/api/auth/")) return "/";
+    // Dot-segment normalization can turn a local input into a protocol-relative
+    // path when the serialized result is resolved again by the callback.
+    if (parsed.origin !== "https://app.local" || parsed.pathname.startsWith("//") || parsed.pathname.startsWith("/api/auth/")) return "/";
     return `${parsed.pathname}${parsed.search}${parsed.hash}`;
   } catch {
     return "/";

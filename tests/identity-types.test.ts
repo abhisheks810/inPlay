@@ -26,3 +26,22 @@ test("allows only local non-auth return paths", () => {
   assert.equal(safeReturnPath("//attacker.example"), "/");
   assert.equal(safeReturnPath("/api/auth/google/callback"), "/");
 });
+
+test("normalized return paths stay same-origin when resolved again for redirect", () => {
+  const origin = "https://streamline.example";
+  for (const value of [
+    "/folder/..//attacker.example", "/folder/%2e%2e//attacker.example",
+    "/.//attacker.example", "/folder/..///attacker.example",
+    "/\\attacker.example", "/folder/..//attacker.example?next=one#two",
+    "//attacker.example", "https://attacker.example",
+  ]) {
+    const safe = safeReturnPath(value);
+    assert.equal(safe, "/", value);
+    assert.equal(new URL(safe, origin).origin, origin, value);
+    assert.equal(safeReturnPath(safe), safe);
+  }
+  const local = safeReturnPath("/folder/../watch?v=one#player");
+  assert.equal(local, "/watch?v=one#player");
+  assert.equal(new URL(local, origin).origin, origin);
+  assert.equal(safeReturnPath(local), local);
+});

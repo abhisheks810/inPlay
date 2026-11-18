@@ -5,7 +5,7 @@ import {
   upsertProviderIdentity,
 } from "@/modules/identity/repository";
 import { canonicalOrigin, exchangeAndVerifyIdentity } from "@/modules/identity/providers";
-import { isIdentityProvider } from "@/modules/identity/types";
+import { isIdentityProvider, safeReturnPath } from "@/modules/identity/types";
 import { sessionRedirect } from "@/modules/identity/http";
 import { readCallbackRequest } from "@/modules/identity/callback-request";
 
@@ -45,7 +45,7 @@ async function handleCallback(request: Request, context: { params: Promise<{ pro
     });
     const user = await upsertProviderIdentity(identity);
     const session = await createSession(user.userId);
-    const destination = new URL(transaction.returnTo, canonicalOrigin(request));
+    const destination = new URL(safeReturnPath(transaction.returnTo), canonicalOrigin(request));
     return sessionRedirect(destination, sessionCookie(session, destination.protocol === "https:"));
   } catch (error) {
     console.error(`Unable to complete ${provider} sign-in`, error);

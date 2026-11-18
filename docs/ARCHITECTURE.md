@@ -65,6 +65,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 ### Federated identity verification
 
 1. `/api/auth/:provider/start` creates a ten-minute, one-time OAuth transaction in D1 with a hashed state token, nonce, optional PKCE verifier, and safe local return path.
+   Return-path validation rejects protocol-relative paths both before and after URL normalization. The callback revalidates persisted return paths before constructing the redirect, including transactions created by older code.
 2. The browser is redirected to Apple, Google, or the configured Zoho data-center authorization endpoint.
    If sign-in initialization fails, the route returns a non-cacheable 503 with a stable retry message. Exception details stay in server diagnostics instead of being returned to the browser.
 3. `/api/auth/:provider/callback` consumes the transaction before exchanging the authorization code.
