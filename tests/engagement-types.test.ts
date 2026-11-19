@@ -44,7 +44,7 @@ test("bounds watch time to one day", () => {
 
 test("rejects non-finite watch time while preserving finite bounds and defaults", () => {
   const event = { videoId: "video-1", eventType: "progress", sessionId: "11111111-1111-4111-8111-111111111111" };
-  for (const watchSeconds of [NaN, Infinity, -Infinity]) {
+  for (const watchSeconds of [NaN, Infinity, -Infinity, null, "42", "", true, false, [], [42], {}]) {
     assert.equal(parseEngagementEvent({ ...event, watchSeconds }), null);
   }
   assert.equal(parseEngagementEvent(event)?.watchSeconds, 0);

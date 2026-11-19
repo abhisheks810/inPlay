@@ -41,6 +41,21 @@ test("accepts valid events including a body exactly at the byte limit", async ()
   assert.deepEqual(result, { event: { ...event, watchSeconds: 0 } });
 });
 
+test("rejects supplied non-numeric watch times instead of recording zero", async () => {
+  for (const watchSeconds of [null, "42", "", true, false, [], [42], {}]) {
+    const result = await readEngagementRequest(new Request(url, {
+      method: "POST", body: JSON.stringify({ ...event, watchSeconds }),
+    }));
+    assert.deepEqual(result, { status: 400, error: "Invalid engagement event." });
+  }
+  for (const watchSeconds of [0, 42.8]) {
+    const result = await readEngagementRequest(new Request(url, {
+      method: "POST", body: JSON.stringify({ ...event, watchSeconds }),
+    }));
+    assert.deepEqual(result, { event: { ...event, watchSeconds: Math.floor(watchSeconds) } });
+  }
+});
+
 test("rejects bodies exceeding the limit with absent or misleading size headers", async () => {
   for (const headers of [new Headers(), new Headers({ "content-length": "1" })]) {
     const result = await readEngagementRequest(new Request(url, {
