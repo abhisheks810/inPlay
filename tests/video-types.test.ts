@@ -1,6 +1,18 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { formatViewCount, MAX_UPLOAD_BYTES, parseVideoContentType, sanitizeFilename, storedUploadSizeError } from "../modules/videos/types.ts";
+import { formatViewCount, MAX_UPLOAD_BYTES, parseVideoContentType, sanitizeFilename, storedUploadSizeError, uploadFileError } from "../modules/videos/types.ts";
+
+test("browser upload preflight shares server size and container rules", () => {
+  for (const type of ["video/mp4", "video/webm", "video/quicktime"]) {
+    for (const size of [1, MAX_UPLOAD_BYTES]) assert.equal(uploadFileError({ type, size }), null);
+  }
+  for (const size of [0, -1, NaN, Infinity, MAX_UPLOAD_BYTES + 1]) {
+    assert.equal(uploadFileError({ type: "video/mp4", size }), storedUploadSizeError(size)?.error);
+  }
+  for (const type of ["", "text/html", "video/x-msvideo", "application/octet-stream"]) {
+    assert.equal(uploadFileError({ type, size: 1 }), "Please upload an MP4, WebM, or MOV video.");
+  }
+});
 
 test("upload content types match the supported containers and normalize metadata", () => {
   for (const type of ["video/mp4", "video/webm", "video/quicktime"]) {

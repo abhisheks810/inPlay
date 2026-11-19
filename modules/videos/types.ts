@@ -18,6 +18,14 @@ export function storedUploadSizeError(byteSize: number): { status: 400 | 413; er
   return null;
 }
 
+// Browser preflight only; server validation remains authoritative.
+export function uploadFileError(file: { size: number; type: string }): string | null {
+  const sizeError = storedUploadSizeError(file.size);
+  if (sizeError) return sizeError.error;
+  if (!parseVideoContentType(file.type)) return "Please upload an MP4, WebM, or MOV video.";
+  return null;
+}
+
 export type Video = {
   id: string;
   title: string;

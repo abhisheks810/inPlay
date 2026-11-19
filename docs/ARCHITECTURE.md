@@ -43,6 +43,8 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 
 ### Upload publication
 
+The browser form runs `uploadFileError` before starting a transfer, reusing the server's non-empty/250 MB size and container-type checks. This preflight provides immediate feedback; it does not replace server validation or inspect media bytes/codecs.
+
 1. The route requires either hosted ChatGPT identity headers or a valid federated session.
 2. The route validates title, content type, and the 250 MB limit. Only MP4 (`video/mp4`), WebM (`video/webm`), and MOV (`video/quicktime`) declarations are accepted, matching the file picker. Unsupported types return 415 before storage writes. The shared parser normalizes case and removes media-type parameters before recording the type in D1 and R2. This validates the declared container only; byte inspection, codec validation, and transcoding are not implemented.
 3. The storage module writes bytes to R2 and returns R2's confirmed object size. The route rejects empty or oversized stored objects and deletes them before publication. Content-Length remains an early check; it is not trusted as stored metadata. This post-write check does not limit network transfer while the upload is in flight.
