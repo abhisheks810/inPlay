@@ -1,3 +1,6 @@
+export const FIND_PUBLISHED_VIDEO_SQL =
+  "SELECT object_key, content_type FROM videos WHERE id = ? AND status = ? LIMIT 1";
+
 // Limit the catalog before joining engagement history. The LIMIT in this
 // subquery prevents SQLite from flattening it into the outer aggregate.
 export const PUBLISHED_VIDEOS_SQL = `SELECT

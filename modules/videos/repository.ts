@@ -1,5 +1,5 @@
 import { getRawDb } from "@/db";
-import { PUBLISHED_VIDEOS_SQL } from "./queries";
+import { FIND_PUBLISHED_VIDEO_SQL, PUBLISHED_VIDEOS_SQL } from "./queries";
 import type { PublishedVideoInput, StoredVideo, VideoRow } from "./types";
 
 export async function listPublishedVideos(limit = 60): Promise<VideoRow[]> {
@@ -13,9 +13,7 @@ export async function listPublishedVideos(limit = 60): Promise<VideoRow[]> {
 
 export async function findPublishedVideo(id: string): Promise<StoredVideo | null> {
   return getRawDb()
-    .prepare(
-      "SELECT object_key, content_type FROM videos WHERE id = ? AND status = ? LIMIT 1",
-    )
+    .prepare(FIND_PUBLISHED_VIDEO_SQL)
     .bind(id, "published")
     .first<StoredVideo>();
 }
