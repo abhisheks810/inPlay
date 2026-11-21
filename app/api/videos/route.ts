@@ -5,9 +5,9 @@ import {
   putVideoObject,
   VideoStorageUnavailableError,
 } from "@/modules/storage/video-object-store";
-import { insertPublishedVideo, listPublishedVideos } from "@/modules/videos/repository";
+import { insertPublishedVideo, isVideoObjectReferenced, listPublishedVideos } from "@/modules/videos/repository";
 import { MAX_UPLOAD_BYTES, parseVideoContentType, sanitizeFilename, storedUploadSizeError, toPublicVideo } from "@/modules/videos/types";
-import { cleanupUnpublishedVideo } from "@/modules/storage/upload-cleanup";
+import { cleanupFailedPublication, cleanupUnpublishedVideo } from "@/modules/storage/upload-cleanup";
 
 export const dynamic = "force-dynamic";
 
@@ -77,10 +77,10 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("Unable to publish video", { videoId: id, error });
-    await cleanupUnpublishedVideo(objectKey, deleteVideoObject);
+    await cleanupFailedPublication(objectKey, isVideoObjectReferenced, deleteVideoObject);
     const status = error instanceof VideoStorageUnavailableError ? 503 : 500;
     return Response.json(
-      { error: "The upload could not be published. Please try again." },
+      { error: "The upload could not be confirmed. Check your library before trying again." },
       { status },
     );
   }

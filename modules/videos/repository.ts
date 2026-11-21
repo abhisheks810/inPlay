@@ -18,6 +18,14 @@ export async function findPublishedVideo(id: string): Promise<StoredVideo | null
     .first<StoredVideo>();
 }
 
+export async function isVideoObjectReferenced(objectKey: string): Promise<boolean> {
+  const row = await getRawDb()
+    .prepare("SELECT 1 AS present FROM videos WHERE object_key = ? LIMIT 1")
+    .bind(objectKey)
+    .first<{ present: number }>();
+  return row !== null;
+}
+
 export async function insertPublishedVideo(video: PublishedVideoInput): Promise<void> {
   await getRawDb()
     .prepare(
