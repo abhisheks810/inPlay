@@ -38,6 +38,7 @@ Local development uses Miniflare-backed D1 and R2 persisted under `.wrangler/sta
 3. Selecting an uploaded video requests `/api/videos/:id/stream`.
 4. The video repository resolves the persisted R2 object key and content type from D1 using an exact ID and published-status lookup. The query in `modules/videos/queries.ts` has migrated SQLite coverage for missing/unpublished IDs, parameter isolation, and stable object-key linkage across metadata edits. It does not construct an object key from the request ID.
 5. The stream route reads R2 metadata and supports HEAD plus bounded, open-ended, and suffix byte ranges. Ranged GETs read only the requested bytes from R2 and return 206 with Content-Range; unsatisfiable ranges return 416.
+   Range parsing requires a positive safe-integer object size before calculating offsets and lengths, rejecting fractional, non-finite, and unsafe sizes.
    `modules/storage/stream-response.ts` plans status, headers, and optional R2 range independently of storage access. Regression tests cover full/HEAD responses, range lengths, 416 without a body read, and If-Range match/fallback behavior; real browser playback remains a hosted acceptance check.
 6. Video responses use private, no-store caching so uploaded content is not stored in shared caches while the site is owner-only. Missing-video and storage-failure responses use the same policy, preventing stale failures from being cached. HEAD errors preserve the GET status and headers but omit the response body through the shared storage HTTP adapter.
 

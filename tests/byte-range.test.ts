@@ -20,3 +20,17 @@ test("rejects unsatisfiable, malformed, unsafe, and multiple ranges", () => {
   }
   assert.equal(parseByteRange("bytes=0-1", 0), null);
 });
+
+test("invalid object sizes never produce storage offsets or lengths", () => {
+  for (const size of [NaN, Infinity, -Infinity, -1, 0, 0.5, 100.5, Number.MAX_SAFE_INTEGER + 1]) {
+    for (const value of ["bytes=0-1", "bytes=0-", "bytes=-1"]) {
+      assert.equal(parseByteRange(value, size), null, `${value} with size ${size}`);
+    }
+  }
+  for (const value of ["bytes=0-0", "bytes=0-", "bytes=-1"]) {
+    assert.deepEqual(parseByteRange(value, 1), { offset: 0, length: 1 });
+  }
+  assert.deepEqual(parseByteRange("bytes=-1", Number.MAX_SAFE_INTEGER), {
+    offset: Number.MAX_SAFE_INTEGER - 1, length: 1,
+  });
+});
