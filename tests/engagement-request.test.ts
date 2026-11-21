@@ -86,6 +86,38 @@ test("rejects malformed JSON and missing bodies without throwing", async () => {
   }
 });
 
+test("rejects invalid UTF-8 instead of accepting replacement characters", async () => {
+  const [beforeVideoId, afterVideoId] = json.split("video-1");
+  const prefix = new TextEncoder().encode(beforeVideoId);
+  const suffix = new TextEncoder().encode(afterVideoId);
+  for (const malformed of [[0xff], [0xc3], [0xc0, 0xaf]]) {
+    const body = new Uint8Array([...prefix, ...malformed, ...suffix]);
+    // Permissive decoding still produces valid JSON, so rejection must come
+    // from the parser's fatal UTF-8 decoder, not its JSON syntax validation.
+    assert.doesNotThrow(() => JSON.parse(new TextDecoder().decode(body)));
+    const request = new Request(url, { method: "POST", body });
+    assert.deepEqual(await readEngagementRequest(request), {
+      status: 400, error: "Invalid engagement event.",
+    });
+    assert.equal(request.body?.locked, false);
+  }
+});
+
+test("interrupted engagement uploads return a controlled error and release the reader", async () => {
+  let reads = 0;
+  const stream = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (reads++ === 0) controller.enqueue(new TextEncoder().encode(json));
+      else controller.error(new Error("Connection interrupted"));
+    },
+  });
+  const request = new Request(url, { method: "POST", body: stream, duplex: "half" } as RequestInit);
+  assert.deepEqual(await readEngagementRequest(request), {
+    status: 400, error: "Invalid engagement event.",
+  });
+  assert.equal(request.body?.locked, false);
+});
+
 test("cancels an oversized chunked request before consuming the rest", async () => {
   let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
