@@ -1,5 +1,5 @@
 import { getRawDb } from "@/db";
-import { FIND_PUBLISHED_VIDEO_SQL, PUBLISHED_VIDEOS_SQL } from "./queries";
+import { FIND_PUBLISHED_VIDEO_SQL, PUBLISHED_VIDEOS_SQL, VIDEO_OBJECT_REFERENCE_SQL } from "./queries";
 import type { PublishedVideoInput, StoredVideo, VideoRow } from "./types";
 
 export async function listPublishedVideos(limit = 60): Promise<VideoRow[]> {
@@ -20,7 +20,7 @@ export async function findPublishedVideo(id: string): Promise<StoredVideo | null
 
 export async function isVideoObjectReferenced(objectKey: string): Promise<boolean> {
   const row = await getRawDb()
-    .prepare("SELECT 1 AS present FROM videos WHERE object_key = ? LIMIT 1")
+    .prepare(VIDEO_OBJECT_REFERENCE_SQL)
     .bind(objectKey)
     .first<{ present: number }>();
   return row !== null;

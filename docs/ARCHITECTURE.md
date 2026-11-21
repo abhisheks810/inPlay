@@ -52,6 +52,8 @@ The browser form runs `uploadFileError` before starting a transfer, reusing the 
 4. The video repository inserts the published D1 metadata row.
 5. On a publication exception, cleanup first checks D1 for any reference to the object key, regardless of publication status. Referenced objects are preserved with `video.upload.cleanup_skipped_referenced`; an unavailable metadata check preserves bytes and emits `video.upload.cleanup_deferred`. Only a confirmed absence proceeds to deletion. This protects already-committed writes whose response failed; it is not a cross-store transaction or a general orphan collector. Rejected-size cleanup occurs before metadata insertion. Both paths share `modules/storage/upload-cleanup.ts`, and failed deletion emits `video.upload.cleanup_failed`. Logs include stable object keys for reconciliation. The API advises checking the library before retrying an unconfirmed upload. Cleanup remains best-effort with no automatic retry queue.
 
+The cleanup reference SQL in `modules/videos/queries.ts` is tested against migrated SQLite for exact object-key matching and preservation across published, draft, and archived states. These tests exercise cleanup with persisted metadata, not hosted D1/R2 behavior.
+
 ### Engagement capture
 
 1. The client creates a random device-local session identifier.
