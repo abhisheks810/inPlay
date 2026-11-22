@@ -54,6 +54,8 @@ The browser form runs `uploadFileError` before starting a transfer, reusing the 
 
 The cleanup reference SQL in `modules/videos/queries.ts` is tested against migrated SQLite for exact object-key matching and preservation across published, draft, and archived states. These tests exercise cleanup with persisted metadata, not hosted D1/R2 behavior.
 
+Initial browser catalog loading uses `modules/videos/catalog.ts` to merge into current state rather than replace it. Uploads completed while the request is pending remain first; fetched rows and samples follow, deduplicated by video ID. This is an initial-load merge, not a general refresh or deletion-reconciliation policy.
+
 ### Engagement capture
 
 1. The client creates a random device-local session identifier.
