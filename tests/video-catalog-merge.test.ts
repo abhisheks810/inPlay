@@ -1,9 +1,31 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeInitialCatalog } from "../modules/videos/catalog.ts";
+import { mergeInitialCatalog, parseCatalogResponse } from "../modules/videos/catalog.ts";
 import { toPublicVideo } from "../modules/videos/types.ts";
 
 const video = (id: string) => toPublicVideo({ id, title: id, creator: "Creator", category: "Culture", created_at: 0 });
+
+test("catalog parsing accepts valid and empty results", () => {
+  assert.deepEqual(parseCatalogResponse({ videos: [] }), []);
+  const videos = [video("uploaded"), { ...video("sample"), progress: 38 }];
+  assert.deepEqual(parseCatalogResponse({ videos }), videos);
+});
+
+test("catalog parsing rejects malformed rows before they enter rendering state", () => {
+  for (const value of [null, [], {}, { videos: null }, { videos: {} }, { videos: [null] }]) {
+    assert.equal(parseCatalogResponse(value), null);
+  }
+  const valid = video("uploaded");
+  for (const field of Object.keys(valid)) {
+    assert.equal(parseCatalogResponse({ videos: [{ ...valid, [field]: null }] }), null, field);
+    assert.equal(parseCatalogResponse({ videos: [{ ...valid, [field]: undefined }] }), null, field);
+  }
+  for (const progress of [null, "50", NaN, Infinity, -1, 101]) {
+    assert.equal(parseCatalogResponse({ videos: [{ ...valid, progress }] }), null);
+  }
+  assert.equal(parseCatalogResponse({ videos: [{ ...valid, id: " " }] }), null);
+  assert.equal(parseCatalogResponse({ videos: [valid, { ...valid, creator: 123 }] }), null);
+});
 
 test("late catalog responses preserve completed uploads ahead of fetched and sample cards", () => {
   const samples = [video("sample-1")];

@@ -5,7 +5,7 @@ import { Bell, Bookmark, Check, Clock3, Compass, Heart, History, Home, LogOut, M
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { trackEngagement } from "@/modules/engagement/client";
 import { uploadFileError, type Video } from "@/modules/videos/types";
-import { mergeInitialCatalog } from "@/modules/videos/catalog";
+import { mergeInitialCatalog, parseCatalogResponse } from "@/modules/videos/catalog";
 
 const sampleVideos: Video[] = [
   { id: "sample-1", title: "Inside the last lighthouse workshop", creator: "Fieldwork", category: "Documentary", duration: "12:48", views: "240K", age: "2 days ago", streamUrl: "https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4", accent: "amber", label: "Built to last", progress: 38 },
@@ -34,7 +34,7 @@ export default function VideoApp({ user, chatGPTSignInPath, signOutPath, provide
   const progressMilestones = useRef<Set<string>>(new Set());
 
   useEffect(() => { if (!initialAuthError) return; const timeout = window.setTimeout(() => setNotice(""), 4200); return () => window.clearTimeout(timeout); }, [initialAuthError]);
-  useEffect(() => { void (async () => { try { const response = await fetch("/api/videos"); if (!response.ok) return; const data = await response.json() as { videos: Video[] }; setVideos((current) => mergeInitialCatalog(current, data.videos, sampleVideos)); } catch { /* Keep built-in samples available while the API is unavailable. */ } })(); }, []);
+  useEffect(() => { void (async () => { try { const response = await fetch("/api/videos"); if (!response.ok) return; const incoming = parseCatalogResponse(await response.json()); if (!incoming) return; setVideos((current) => mergeInitialCatalog(current, incoming, sampleVideos)); } catch { /* Keep built-in samples available while the API is unavailable. */ } })(); }, []);
   useEffect(() => { const onKey = (event: globalThis.KeyboardEvent) => { if (event.key === "/" && document.activeElement !== searchRef.current) { event.preventDefault(); searchRef.current?.focus(); } }; window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, []);
   const filtered = useMemo(() => videos.filter((video) => { const text = `${video.title} ${video.creator} ${video.category}`.toLowerCase(); return (category === "All" || video.category === category) && text.includes(query.toLowerCase()); }), [videos, query, category]);
   const shown = nav === "Watch later" ? filtered.filter((video) => saved.has(video.id)) : filtered;
