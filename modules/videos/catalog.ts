@@ -24,6 +24,17 @@ export function parseUploadResponse(value: unknown, ok: boolean): { video: Video
   return videos ? { video: videos[0] } : { error: fallback };
 }
 
+// A failed response does not prove that the server failed to publish the file.
+// Invoke the transport once; retrying could create another stored upload.
+export async function confirmUploadResponse(send: () => Promise<Response>): Promise<{ video: Video } | { error: string }> {
+  try {
+    const response = await send();
+    return parseUploadResponse(await response.json(), response.ok);
+  } catch {
+    return parseUploadResponse(null, false);
+  }
+}
+
 // Initial loading may finish after an upload has already updated local state.
 export function mergeInitialCatalog(current: Video[], incoming: Video[], samples: Video[]): Video[] {
   const sampleIds = new Set(samples.map((video) => video.id));

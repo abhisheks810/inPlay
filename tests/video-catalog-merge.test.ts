@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeInitialCatalog, parseCatalogResponse, parseUploadResponse } from "../modules/videos/catalog.ts";
+import { mergeInitialCatalog, parseCatalogResponse, parseUploadResponse, confirmUploadResponse } from "../modules/videos/catalog.ts";
 import { toPublicVideo } from "../modules/videos/types.ts";
 
 const video = (id: string) => toPublicVideo({ id, title: id, creator: "Creator", category: "Culture", created_at: 0 });
+
+test("upload transport and decoding failures remain unconfirmed without retries", async () => {
+  for (const send of [
+    async (): Promise<Response> => { throw new Error("Network disconnected"); },
+    async () => new Response("<html>Gateway error</html>", { status: 502 }),
+    async () => new Response('{"video":', { status: 201 }),
+    async () => new Response(null, { status: 204 }),
+  ]) {
+    let calls = 0;
+    const result = await confirmUploadResponse(() => { calls++; return send(); });
+    assert.deepEqual(result, parseUploadResponse(null, false));
+    assert.equal(calls, 1);
+  }
+  const uploaded = video("confirmed");
+  assert.deepEqual(await confirmUploadResponse(async () => Response.json({ video: uploaded }, { status: 201 })), { video: uploaded });
+  assert.deepEqual(await confirmUploadResponse(async () => Response.json({ error: "Sign in to upload." }, { status: 401 })), { error: "Sign in to upload." });
+});
 
 test("upload success requires a valid video and a successful HTTP response", () => {
   const uploaded = video("new-upload");
