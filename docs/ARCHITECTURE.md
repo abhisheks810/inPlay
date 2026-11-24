@@ -56,6 +56,8 @@ The cleanup reference SQL in `modules/videos/queries.ts` is tested against migra
 
 Initial browser catalog loading uses `modules/videos/catalog.ts` to validate the response envelope and card fields before merging into current state rather than replacing it. Invalid responses leave existing cards unchanged. Uploads completed while the request is pending remain first; fetched rows and samples follow, deduplicated by video ID. This is an initial-load merge, not a general refresh or deletion-reconciliation policy.
 
+Upload responses reuse the catalog card validator before success tracking or insertion into browser state. A successful HTTP status without a valid video is treated as unconfirmed publication, with a prompt to check the library before retrying.
+
 ### Engagement capture
 
 1. The client creates a random device-local session identifier.

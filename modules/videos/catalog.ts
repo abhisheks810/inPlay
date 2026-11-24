@@ -14,6 +14,16 @@ export function parseCatalogResponse(value: unknown): Video[] | null {
   return valid ? value.videos as Video[] : null;
 }
 
+export function parseUploadResponse(value: unknown, ok: boolean): { video: Video } | { error: string } {
+  const fallback = "The upload could not be confirmed. Check your library before trying again.";
+  if (!value || typeof value !== "object") return { error: fallback };
+  if (!ok) {
+    return { error: "error" in value && typeof value.error === "string" && value.error.trim() ? value.error : fallback };
+  }
+  const videos = parseCatalogResponse({ videos: ["video" in value ? value.video : null] });
+  return videos ? { video: videos[0] } : { error: fallback };
+}
+
 // Initial loading may finish after an upload has already updated local state.
 export function mergeInitialCatalog(current: Video[], incoming: Video[], samples: Video[]): Video[] {
   const sampleIds = new Set(samples.map((video) => video.id));

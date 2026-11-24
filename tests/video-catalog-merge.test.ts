@@ -1,9 +1,22 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mergeInitialCatalog, parseCatalogResponse } from "../modules/videos/catalog.ts";
+import { mergeInitialCatalog, parseCatalogResponse, parseUploadResponse } from "../modules/videos/catalog.ts";
 import { toPublicVideo } from "../modules/videos/types.ts";
 
 const video = (id: string) => toPublicVideo({ id, title: id, creator: "Creator", category: "Culture", created_at: 0 });
+
+test("upload success requires a valid video and a successful HTTP response", () => {
+  const uploaded = video("new-upload");
+  assert.deepEqual(parseUploadResponse({ video: uploaded }, true), { video: uploaded });
+  const fallback = { error: "The upload could not be confirmed. Check your library before trying again." };
+  for (const value of [null, [], {}, { video: {} }, { video: { ...uploaded, creator: null } }]) {
+    assert.deepEqual(parseUploadResponse(value, true), fallback);
+  }
+  assert.deepEqual(parseUploadResponse({ video: uploaded }, false), fallback);
+  assert.deepEqual(parseUploadResponse({ error: { internal: "details" } }, false), fallback);
+  assert.deepEqual(parseUploadResponse({ error: " " }, false), fallback);
+  assert.deepEqual(parseUploadResponse({ error: "Sign in to upload." }, false), { error: "Sign in to upload." });
+});
 
 test("catalog parsing accepts valid and empty results", () => {
   assert.deepEqual(parseCatalogResponse({ videos: [] }), []);
