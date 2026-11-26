@@ -14,6 +14,7 @@ The application ships as one Worker deployment while keeping domain responsibili
 - `db/` and `drizzle/` — schema and immutable D1 migrations
 - `docs/ARCHITECTURE.md` — module boundaries, storage links, and request flows
 - `docs/STORAGE_RECOVERY.md` — separate metadata/content recovery and safe reconciliation procedure
+- `docs/LAUNCH_CAPABILITIES.md` — completed capabilities, missing components, quantified release evidence, and owner/external dependencies
 
 D1 stores metadata and engagement events. R2 stores uploaded bytes. The two stores remain independently manageable and are linked only by `videos.object_key`.
 
