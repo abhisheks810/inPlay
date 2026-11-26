@@ -13,6 +13,7 @@ The application ships as one Worker deployment while keeping domain responsibili
 - `modules/identity/` — Apple, Google, and Zoho OpenID Connect, account linkage, and sessions
 - `db/` and `drizzle/` — schema and immutable D1 migrations
 - `docs/ARCHITECTURE.md` — module boundaries, storage links, and request flows
+- `docs/STORAGE_RECOVERY.md` — separate metadata/content recovery and safe reconciliation procedure
 
 D1 stores metadata and engagement events. R2 stores uploaded bytes. The two stores remain independently manageable and are linked only by `videos.object_key`.
 

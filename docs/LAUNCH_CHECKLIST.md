@@ -34,7 +34,7 @@ Evidence: [identity repository](../modules/identity/repository.ts), [start route
 - [ ] Establish moderation, reporting, and takedown handling for public uploads.
 - [ ] Decide engagement retention and implement the corresponding cleanup. Current browser session identifiers persist across visits; watch seconds measure maximum reported position, not time actually spent watching.
 - [ ] Validate reaction totals before relying on them: current likes/saves subtract removal-event counts, so duplicate events can distort totals.
-- [ ] Document and exercise D1 recovery and R2 content recovery separately, preserving stable object-key linkage. Assign an operator to review publication/cleanup failures and sign-in outages.
+- [ ] Exercise the [storage recovery procedure](STORAGE_RECOVERY.md) for D1 and R2 separately, preserving stable object-key linkage. The procedure is documented; backup availability and a successful restore drill are not yet verified. Assign an operator to review publication/cleanup failures and sign-in outages.
 - [ ] Confirm the intended domain and audience, and obtain the owner's launch-window approval.
 
 See [architecture](ARCHITECTURE.md) for current module behavior and [strategy](../STRATEGY.md) for implementation history. Leave unresolved items unchecked; a successful build does not waive them.
